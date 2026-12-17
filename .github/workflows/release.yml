@@ -7,6 +7,10 @@ on:
     tags:
       - "v*"
 
+# Least privilege by default. The publish job opts into id-token below.
+permissions:
+  contents: read
+
 # Third-party actions are pinned to a full commit SHA with the tag they carried beside it, which is
 # what GitHub asks for: a tag is a name its owner can move, and moving it changes what runs here on
 # the next push without anything in this file changing. The comment is what makes an upgrade
@@ -16,8 +20,33 @@ on:
 # holds an OIDC token good for uploading to PyPI under this project's name.
 
 jobs:
+  # A PyPI upload can never be replaced, so nothing is built until the tests pass on the tagged
+  # commit.
+  test:
+    name: Run the tests
+    runs-on: ubuntu-latest
+    # As in ci.yml: a uv.lock out of step with pyproject is an error, never a quiet relock.
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # No uv cache here either, as in the build below.
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: false
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Run tests
+        run: uv run --group dev pytest -q
+
   build:
     name: Build distributions
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
