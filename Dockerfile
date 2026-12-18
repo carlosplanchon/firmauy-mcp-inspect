@@ -66,6 +66,14 @@ COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/pytho
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /root/.local /root/.local
 
+# pip comes with the base image, and nothing in this one runs it: the builder installs with uv, and
+# neither the server nor the CLI calls pip. Left in, it is an installer with advisories of its own,
+# reachable only while it installs or downloads a package, that every scan of this image still
+# reports. It goes after the COPYs, which would bring it back from the builder. Its files stay in the
+# base layer, hidden, so the image is no smaller. uv remains for looking inside
+# (`uv pip list --system`), and `python -m ensurepip` puts pip back without a network.
+RUN python -m pip uninstall --yes --root-user-action=ignore pip
+
 ENV PATH="/root/.local/bin:${PATH}"
 
 ENTRYPOINT ["firmauy-mcp-inspect"]
