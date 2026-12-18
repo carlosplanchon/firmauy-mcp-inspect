@@ -60,5 +60,10 @@ jobs:
           push: ${{ startsWith(github.ref, 'refs/tags/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # The layer cache is for branch pushes and pull requests. A version tag builds from
+          # scratch, as release.yml does for PyPI: what reaches GHCR never comes from a cache that
+          # another run saved, and the apt layer gets that day's Debian updates, as the Dockerfile
+          # means it to.
+          no-cache: ${{ startsWith(github.ref, 'refs/tags/') }}
+          cache-from: ${{ !startsWith(github.ref, 'refs/tags/') && 'type=gha' || '' }}
+          cache-to: ${{ !startsWith(github.ref, 'refs/tags/') && 'type=gha,mode=max' || '' }}
