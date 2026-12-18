@@ -8,7 +8,7 @@
 # the deliberate seam. Everything this server's answers depend on is pinned; the C libraries
 # underneath it float forward with Debian's security updates, which is the safer direction for
 # the one part that is not resolving Python packages.
-FROM python:3.12-slim@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a AS builder
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     swig \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.11.24@sha256:99ea34acedc870ba4ad11a1f540a1c04267c9f30aadc465a94406f52dfda2c36 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
 
 # The CLI this image serves, and the tree underneath it. Pinning the version alone was half the
 # job: an exact `uv tool install firmauy==<version>` still resolved cryptography, pyHanko and the
@@ -28,8 +28,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.24@sha256:99ea34acedc870ba4ad11a1f540a1c04
 # The pin can never sit below _MIN_FIRMAUY in server.py, which refuses an older CLI: an image pinned
 # under the floor builds cleanly and then refuses every call. And the date has to fall after the
 # pinned release, or --exclude-newer hides it and the build fails.
-ARG FIRMAUY_VERSION=1.21.0
-ARG FIRMAUY_RESOLVED_AT=2026-10-05T00:00:00Z
+ARG FIRMAUY_VERSION=1.22.0
+ARG FIRMAUY_RESOLVED_AT=2026-12-09T00:00:00Z
 RUN uv tool install --exclude-newer "${FIRMAUY_RESOLVED_AT}" "firmauy==${FIRMAUY_VERSION}"
 
 WORKDIR /app
@@ -56,7 +56,7 @@ RUN uv pip install --target /tmp/testdeps pytest \
     && PYTHONPATH=/tmp/testdeps python -m pytest tests/ -q \
     && rm -rf /tmp/testdeps
 
-FROM python:3.12-slim@sha256:2c941e860699f878900b0edc2403613c234d4b32eda3cc9fa7036991a2a63c4a
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpcsclite1 \
